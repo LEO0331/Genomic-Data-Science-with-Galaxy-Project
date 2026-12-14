@@ -1,4 +1,4 @@
-import { WorkflowStep } from "@/lib/types";
+import type { WorkflowStep } from "@/lib/types";
 
 type WorkflowStepCardProps = {
   step: WorkflowStep;

@@ -20,4 +20,3 @@ export function variantsToCsv(variants: VariantRecord[]): string {
 
   return [header.join(","), ...rows].join("\n");
 }
-

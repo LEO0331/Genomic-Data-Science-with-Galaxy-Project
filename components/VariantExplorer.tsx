@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { VariantRecord, VariantType } from "@/lib/types";
-import { filterVariants, parseVcf, variantsToCsv, VARIANT_TYPES } from "@/lib/vcf";
+import { filterVariants, parseVcf, variantsToCsv, VARIANT_TYPES, type VariantRecord, type VariantType, type ParseResult } from "@/lib/vcf";
 import { VariantTable } from "@/components/VariantTable";
 import { VariantSummaryCards } from "@/components/VariantSummaryCards";
 import { VcfUploader } from "@/components/VcfUploader";
@@ -43,7 +42,7 @@ export function VariantExplorer() {
     setStatusMessage(message);
   }
 
-  function applyParsedResult(result: ReturnType<typeof parseVcf>, source: string) {
+  function applyParsedResult(result: ParseResult, source: string) {
     const { rejectedRecords, issues, omittedIssues } = result.diagnostics;
     const details = issues.map(issue => `Line ${issue.line}: ${issue.message}`).join(" ");
     const warning = rejectedRecords ? ` Rejected ${rejectedRecords} record(s).` : "";
@@ -83,15 +82,19 @@ export function VariantExplorer() {
       return;
     }
 
-    const text = await file.text();
-    const result = parseVcf(text, "permissive");
-    applyParsedResult(result, file.name);
+    try {
+      const text = await file.text();
+      const result = parseVcf(text, "permissive");
+      applyParsedResult(result, file.name);
+    } catch {
+      setErrorState("Failed to read local VCF file.");
+    }
   }
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        <VcfUploader onFileSelected={handleFile} />
+        <VcfUploader onFileSelected={(file) => { void handleFile(file); }} />
         <div className="card-surface flex flex-col justify-between gap-3 p-5">
           <div>
             <h2 className="display-title text-2xl text-white">Load Built-In Sample</h2>
@@ -99,7 +102,7 @@ export function VariantExplorer() {
               Use the filtered VCF artifact packaged from this Galaxy project.
             </p>
           </div>
-          <button type="button" onClick={loadSampleVcf} className="btn-primary w-fit">
+          <button type="button" onClick={() => { void loadSampleVcf(); }} className="btn-primary w-fit">
             Load Sample VCF
           </button>
           <p className="mono-data text-xs text-[var(--text-muted)]">{statusMessage}</p>
@@ -139,7 +142,14 @@ export function VariantExplorer() {
           <select
             className="mono-data mt-1 w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
             value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value as "ALL" | VariantType)}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === "ALL") setTypeFilter("ALL");
+              else {
+                const type = VARIANT_TYPES.find((candidate) => candidate === value);
+                if (type !== undefined) setTypeFilter(type);
+              }
+            }}
           >
             {["ALL", ...VARIANT_TYPES].map((variantType) => (
               <option key={variantType} value={variantType}>

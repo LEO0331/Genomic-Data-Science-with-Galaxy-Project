@@ -1,4 +1,4 @@
-import { VariantRecord } from "@/lib/types";
+import type { VariantRecord } from "@/lib/vcf";
 
 type VariantTableProps = {
   variants: VariantRecord[];

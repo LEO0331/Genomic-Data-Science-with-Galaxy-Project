@@ -15,7 +15,13 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint app components data lib tests *.config.mjs *.config.ts"
+    "lint": "eslint app components data lib tests scripts *.config.mjs *.config.ts --max-warnings 0",
+    "format": "node scripts/check-format.mjs --write",
+    "format:check": "node scripts/check-format.mjs",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:exports": "node scripts/check-exports.mjs",
+    "test:static": "node --test scripts/*.test.mjs",
+    "check:static": "npm run typecheck && npm run lint && npm run format:check && npm run test:static && npm run check:architecture && npm run check:exports"
   },
   "dependencies": {
     "next": "16.4.5",
@@ -39,6 +45,7 @@
     "postcss": "8.5.29",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.59.0",
     "vitest": "^4.1.11"
   },
   "overrides": {

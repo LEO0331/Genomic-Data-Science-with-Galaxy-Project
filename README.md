@@ -64,8 +64,7 @@ Open: [http://localhost:3000](http://localhost:3000)
 ## Quality Checks
 
 ```bash
-npm run lint
-npm run typecheck
+npm run check:static
 npm run build
 npm run coverage
 npm run test:e2e
@@ -73,8 +72,11 @@ npm run test:e2e
 
 Coverage is enforced at **>=85%** for frontend and backend lanes.
 
+Static checks include strict TypeScript, type-aware ESLint, source whitespace normalization, compiler-backed unused-export checks, and AST-based VCF import-boundary checks. Run `npm run format` to normalize whitespace. See [AGENTS.md](AGENTS.md) and [scientific invariants](docs/scientific-invariants.md). The focused checks do not replace a full formatter or dependency/dead-file analyzer.
+
 ## CI/CD
 
+- Static analysis: `.github/workflows/static-analysis.yml`
 - Lighthouse CI: `.github/workflows/lighthouse-ci.yml`
 - E2E CI (Playwright): `.github/workflows/e2e.yml`
 - Unit coverage CI: `.github/workflows/test-coverage.yml`
