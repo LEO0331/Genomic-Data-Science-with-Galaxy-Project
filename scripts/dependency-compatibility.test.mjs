@@ -22,11 +22,29 @@ test("Vitest and its coverage provider use the same exact version", () => {
   assert.equal(manifest.devDependencies["@vitest/coverage-v8"], runner);
 });
 
-test("all installed Vitest family packages match the runner", () => {
+test("all release-coupled Vitest family packages match the runner", () => {
   const runner = lock.packages["node_modules/vitest"].version;
+  const coverage = lock.packages["node_modules/@vitest/coverage-v8"];
+  // These forked Istanbul libraries have their own release numbers.
+  // They are not Vitest runner plugins; npm ci validates their declared ranges.
+  const independent = new Set([
+    "@vitest/istanbul-lib-coverage",
+    "@vitest/istanbul-lib-report",
+  ]);
   for (const [path, entry] of Object.entries(lock.packages)) {
-    if (/(?:^|\/)node_modules\/@vitest\//.test(path)) {
+    const match = path.match(/(?:^|\/)node_modules\/(@vitest\/[^/]+)$/);
+    if (!match) continue;
+    if (independent.has(match[1])) {
+      assert.ok(coverage.dependencies?.[match[1]], path);
+    } else {
       assert.equal(entry.version, runner, path);
     }
   }
+});
+
+test("TypeScript compiler is exactly locked and major upgrades require review", () => {
+  const version = lock.packages["node_modules/typescript"].version;
+  assert.equal(manifest.devDependencies.typescript, version);
+  assert.equal(lock.packages[""].devDependencies.typescript, version);
+  assert.match(version, /^5\./, "Review the Next.js and typescript-eslint peer ranges before upgrading the compiler major");
 });
