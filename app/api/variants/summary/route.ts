@@ -21,8 +21,8 @@ export async function POST(request: Request) {
   }
 
   const result = parseVcf(body);
-  if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error, diagnostics: result.diagnostics }, { status: 400 });
   }
 
   return NextResponse.json({

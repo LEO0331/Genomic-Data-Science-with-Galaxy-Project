@@ -12,7 +12,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov"],
       reportsDirectory: "coverage/frontend",
-      include: ["app/page.tsx", "components/VariantSummaryCards.tsx", "components/WorkflowStepCard.tsx", "lib/vcf.ts"],
+      include: ["app/page.tsx", "components/VariantSummaryCards.tsx", "components/WorkflowStepCard.tsx", "lib/vcf/**/*.ts"],
       thresholds: {
         lines: 85,
         functions: 85,

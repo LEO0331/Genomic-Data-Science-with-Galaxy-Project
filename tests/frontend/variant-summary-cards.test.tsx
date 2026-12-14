@@ -1,53 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import { VariantSummaryCards } from "@/components/VariantSummaryCards";
-import { VariantRecord } from "@/lib/types";
+import { parseVcf } from "@/lib/vcf";
 
-const variants: VariantRecord[] = [
-  {
-    chrom: "chr1",
-    pos: 10,
-    id: "rs1",
-    ref: "A",
-    alt: "G",
-    qual: "99",
-    filter: "PASS",
-    info: "DP=20",
-    type: "SNP"
-  },
-  {
-    chrom: "chr1",
-    pos: 11,
-    id: ".",
-    ref: "A",
-    alt: "AT",
-    qual: "50",
-    filter: "PASS",
-    info: "DP=10",
-    type: "Insertion"
-  },
-  {
-    chrom: "chr2",
-    pos: 12,
-    id: ".",
-    ref: "AT",
-    alt: "A",
-    qual: ".",
-    filter: "q10",
-    info: "DP=8",
-    type: "Deletion"
-  },
-  {
-    chrom: "chr3",
-    pos: 13,
-    id: ".",
-    ref: "AT",
-    alt: "GC",
-    qual: ".",
-    filter: "PASS",
-    info: "DP=7",
-    type: "Complex"
-  }
-];
+const parsed = parseVcf(`#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO
+chr1\t10\trs1\tA\tG\t99\tPASS\tDP=20
+chr1\t11\t.\tA\tAT\t50\tPASS\tDP=10
+chr2\t12\t.\tAT\tA\t.\tq10\tDP=8
+chr3\t13\t.\tAT\tGC\t.\tPASS\tDP=7`);
+if (!parsed.ok) throw new Error(parsed.error);
+const variants = parsed.variants;
 
 describe("VariantSummaryCards", () => {
   it("shows summary numbers by type", () => {
