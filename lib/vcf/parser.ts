@@ -5,10 +5,14 @@ import { validateAlternates, validateChromosome, validatePosition, validateRefer
 const REQUIRED_HEADER = ["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO"];
 const MAX_ISSUES = 100;
 
+function hasFixedColumns(columns: string[]): columns is [string, string, string, string, string, string, string, string, ...string[]] {
+  return columns.length >= REQUIRED_HEADER.length;
+}
+
 function parseRecord(line: string, lineNumber: number, expectedColumns: number): VariantRecord | ParseIssue {
   const fail = (code: ParseIssue["code"], message: string): ParseIssue => ({ line: lineNumber, code, message });
   const columns = line.split("\t");
-  if (columns.length !== expectedColumns) return fail("COLUMNS", "Unexpected number of VCF columns.");
+  if (!hasFixedColumns(columns) || columns.length !== expectedColumns) return fail("COLUMNS", "Unexpected number of VCF columns.");
   const [chromRaw, posRaw, id, refRaw, altRaw, qual, filter, info] = columns;
   const chrom = validateChromosome(chromRaw);
   if (!chrom) return fail("CHROM", "Invalid chromosome.");

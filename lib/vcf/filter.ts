@@ -29,4 +29,3 @@ export function filterVariants(
     return matchesChromosome && matchesType && matchesSearch;
   });
 }
-

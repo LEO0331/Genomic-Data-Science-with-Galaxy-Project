@@ -1,6 +1,4 @@
-export type { VariantRecord, VariantType } from "./vcf/types";
-
-export type WorkflowCategory =
+type WorkflowCategory =
   | "Input"
   | "QC"
   | "Alignment"

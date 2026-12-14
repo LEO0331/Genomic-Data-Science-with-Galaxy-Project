@@ -2,7 +2,7 @@ import type { AlleleType, AlternateAlleles, ReferenceAllele, VariantType } from 
 
 // Remove shared padding before classifying sequence changes. The SNP label is
 // retained for compatibility; it denotes a single-base substitution here.
-export function classifyAllele(reference: ReferenceAllele, alternate: string): AlleleType {
+function classifyAllele(reference: ReferenceAllele, alternate: string): AlleleType {
   if (alternate === ".") return "Missing ALT";
   if (alternate === "*") return "Spanning deletion";
   if (alternate.startsWith("<")) return "Symbolic";
@@ -27,7 +27,7 @@ export function classifyAllele(reference: ReferenceAllele, alternate: string): A
 }
 
 export function classifyRecord(ref: ReferenceAllele, alt: AlternateAlleles): VariantType {
-  const types = alt.split(",").map(allele => classifyAllele(ref, allele));
-  const first = types[0];
-  return types.every(type => type === first) ? first : "Mixed";
+  const [firstAllele = alt, ...remaining] = alt.split(",");
+  const first = classifyAllele(ref, firstAllele);
+  return remaining.every(allele => classifyAllele(ref, allele) === first) ? first : "Mixed";
 }

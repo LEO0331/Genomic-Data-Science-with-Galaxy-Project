@@ -19,7 +19,7 @@ describe("VCF supported subset", () => {
     ["AC", "ATC", "Insertion"], ["ATC", "AC", "Deletion"], ["a", "G", "SNP"],
     ["N", "A", "Complex"], ["A", "N", "Complex"], ["A", "*,G", "Mixed"]
   ])("classifies %s > %s as %s", (ref, alt, type) => {
-    expect(records(row(ref, alt))[0].type).toBe(type);
+    expect(records(row(ref, alt))[0]?.type).toBe(type);
   });
 
   it.each(["0", "-1", "100abc", "1.2", "1e3", "9007199254740992", ""] )("rejects invalid position %s", pos => {
@@ -39,7 +39,7 @@ describe("VCF supported subset", () => {
     expect(parse(row("A", "G", "1", "chr1", qual))).toMatchObject({ ok: false, diagnostics: { issues: [{ code: "FIELD" }] } });
   });
   it("accepts numerical quality and missing optional values", () => {
-    expect(records(row("A", "G", "1", "chr1", "2.5e1"))[0].qual).toBe("2.5e1");
+    expect(records(row("A", "G", "1", "chr1", "2.5e1"))[0]?.qual).toBe("2.5e1");
     expect(records("chr1\t1\t.\tA\tG\t.\t.\t.")[0]).toMatchObject({ id: ".", qual: ".", filter: ".", info: "." });
   });
   it("rejects too few and too many columns", () => {
