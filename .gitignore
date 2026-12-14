@@ -31,3 +31,4 @@ coverage
 /tooling/advanced/node_modules/
 /.stryker-tmp/
 /reports/mutation/
+/public/generated/

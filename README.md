@@ -76,6 +76,8 @@ Static checks include strict TypeScript, type-aware ESLint, source whitespace no
 
 Scientific verification: see [test layers and reproducibility](docs/scientific-verification.md). Run `npm run test:science` and `npm run check:artifacts`; independent pysam and targeted Stryker lanes have separate installation instructions.
 
+Runtime safeguards: [worker isolation, bounded UTF-8 reads, cancellation, CSV safety and pagination](docs/runtime-reliability.md). Run `npm run test:runtime` and `npm run benchmark:vcf` for focused verification.
+
 ## CI/CD
 
 - Scientific verification: `.github/workflows/scientific-verification.yml`

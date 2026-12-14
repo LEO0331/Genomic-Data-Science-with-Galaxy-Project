@@ -100,4 +100,33 @@ describe("POST /api/variants/summary", () => {
     expect(response.status).toBe(413);
     expect(await response.json()).toEqual({ error: "VCF payload too large. Maximum supported size is 10 MB." });
   });
+
+  it("rejects misleading Content-Type and malformed Content-Length", async () => {
+    const request = (headers: Record<string, string>) => new Request("http://localhost/api/variants/summary", { method: "POST", headers, body: validVcf });
+    expect((await POST(request({ "content-type": "text/plain-invalid" }))).status).toBe(415);
+    expect((await POST(request({ "content-type": "text/plain", "content-length": "1x" }))).status).toBe(400);
+    expect((await POST(request({ "content-type": "TEXT/PLAIN; charset=utf-8" }))).status).toBe(200);
+  });
+
+  it("measures UTF-8 bytes independently of a false declared length", async () => {
+    const request = new Request("http://localhost/api/variants/summary", {
+      method: "POST",
+      headers: { "content-type": "text/plain", "content-length": "1" },
+      body: "é".repeat(5 * 1024 * 1024 + 1)
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(413);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("returns generic errors without echoing private content", async () => {
+    const invalid = new Request("http://localhost/api/variants/summary", {
+      method: "POST", headers: { "content-type": "application/octet-stream" }, body: Uint8Array.of(0xff)
+    });
+    const response = await POST(invalid);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Unable to read a valid UTF-8 VCF payload." });
+    const ok = await POST(new Request("http://localhost/api/variants/summary", { method: "POST", headers: { "content-type": "text/plain" }, body: validVcf }));
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+  });
 });
