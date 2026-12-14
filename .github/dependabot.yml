@@ -6,8 +6,25 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      react-stack:
+        patterns:
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+      vitest-stack:
+        patterns:
+          - vitest
+          - '@vitest/*'
       development:
         dependency-type: development
+        exclude-patterns:
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+          - vitest
+          - '@vitest/*'
         update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /tooling/advanced
