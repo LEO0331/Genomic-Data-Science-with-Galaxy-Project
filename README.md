@@ -55,7 +55,7 @@ The source analysis pipeline includes:
 ## Local Development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -80,6 +80,10 @@ Runtime safeguards: [worker isolation, bounded UTF-8 reads, cancellation, CSV sa
 
 ## CI/CD
 
+[CI governance and agent feedback](docs/ci-governance.md): the Quality Gate aggregates all existing checks and dependency non-regression into the stable `required-quality` status. Weekly extended verification reports outstanding advisory debt. Repository owner must activate branch protection and configure Vercel release authorization.
+
+- Required Quality Gate: `.github/workflows/quality.yml`
+- Extended verification: `.github/workflows/extended-verification.yml`
 - Scientific verification: `.github/workflows/scientific-verification.yml`
 - Static analysis: `.github/workflows/static-analysis.yml`
 - Lighthouse CI: `.github/workflows/lighthouse-ci.yml`
@@ -92,7 +96,7 @@ Required deployment secrets:
 - `VERCEL_ORG_ID`
 - `VERCEL_PROJECT_ID`
 
-Vercel production deploys are submitted without an indefinite CLI wait and then
+GitHub-triggered production deployment runs only after successful master Quality Gate verification. Vercel production deploys are submitted without an indefinite CLI wait and then
 checked for a **READY** status. The workflow fails on a **BLOCKED**, **ERROR**, or
 timed-out deployment, even if local builds and tests pass.
 

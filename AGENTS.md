@@ -6,6 +6,8 @@ This is a Next.js portfolio and VCF exploration app, not a clinical interpretati
 
 Run `npm ci` and `npm run check:static` before proposing a PR. Also run `npm run coverage`, `npm run build`, and `npm run test:e2e` for changes to application behavior. Do not bypass failures or weaken coverage thresholds merely to make CI green.
 
+The stable pre-merge check is `required-quality` in Quality Gate. See [CI governance](docs/ci-governance.md). Use the PR checklist, report unexecuted checks and outstanding debt, inspect failing logs, and add regression tests instead of bypassing gates. Never grant deployment credentials to PR jobs or change branch protection without owner review.
+
 ## Architecture
 
 - Application and test consumers import the VCF domain through `@/lib/vcf`. Internal modules use relative imports, never the public barrel.
