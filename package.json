@@ -38,29 +38,29 @@
     "react-dom": "19.2.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
-    "@tailwindcss/postcss": "4.3.3",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.2",
-    "@testing-library/user-event": "^14.6.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "20.14.11",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "@vitest/coverage-v8": "^4.1.5",
-    "autoprefixer": "10.4.20",
+    "autoprefixer": "10.7.1",
     "eslint": "9.38.0",
-    "eslint-config-next": "16.2.4",
+    "eslint-config-next": "16.5.1",
     "jsdom": "^29.0.2",
-    "postcss": "8.5.29",
-    "tailwindcss": "4.3.3",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.59.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "^4.1.11",
     "fast-check": "4.11.0",
-    "rolldown": "1.2.12"
+    "rolldown": "1.5.0"
   },
   "overrides": {
-    "postcss": "8.5.29",
+    "postcss": "8.5.34",
     "vite": "8.3.3"
   }
 }
