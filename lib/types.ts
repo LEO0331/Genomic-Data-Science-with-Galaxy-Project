@@ -1,16 +1,4 @@
-export type VariantType = "SNP" | "Insertion" | "Deletion" | "Complex";
-
-export type VariantRecord = {
-  chrom: string;
-  pos: number;
-  id: string;
-  ref: string;
-  alt: string;
-  qual: string;
-  filter: string;
-  info: string;
-  type: VariantType;
-};
+export type { VariantRecord, VariantType } from "./vcf/types";
 
 export type WorkflowCategory =
   | "Input"

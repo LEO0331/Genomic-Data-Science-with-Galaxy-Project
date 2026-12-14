@@ -70,8 +70,20 @@ describe("POST /api/variants/summary", () => {
       insertionCount: 1,
       deletionCount: 0,
       complexCount: 0,
-      uniqueChromosomes: 1
+      uniqueChromosomes: 1,
+      otherCount: 0,
+      typeCounts: { SNP: 1, Insertion: 1, Deletion: 0, Complex: 0, Mixed: 0, Symbolic: 0, "Spanning deletion": 0, "Missing ALT": 0, "No change": 0 }
     });
+  });
+
+  it("rejects malformed rows instead of reporting partial success", async () => {
+    const request = new Request("http://localhost/api/variants/summary", {
+      method: "POST", headers: { "content-type": "text/plain" },
+      body: validVcf + "\nchr1\t100abc\t.\tA\tG\t.\tPASS\t."
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ diagnostics: { inputRecords: 3, acceptedRecords: 2, rejectedRecords: 1 } });
   });
 
   it("rejects oversized payload by body length", async () => {

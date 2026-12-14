@@ -1,23 +1,16 @@
-import { VariantRecord } from "@/lib/types";
+import { getVariantSummary, VARIANT_TYPES, type VariantRecord } from "@/lib/vcf";
 
 type VariantSummaryCardsProps = {
   variants: VariantRecord[];
 };
 
 export function VariantSummaryCards({ variants }: VariantSummaryCardsProps) {
-  const snpCount = variants.filter((variant) => variant.type === "SNP").length;
-  const insertionCount = variants.filter((variant) => variant.type === "Insertion").length;
-  const deletionCount = variants.filter((variant) => variant.type === "Deletion").length;
-  const complexCount = variants.filter((variant) => variant.type === "Complex").length;
-  const chromosomeCount = new Set(variants.map((variant) => variant.chrom)).size;
-
+  const summary = getVariantSummary(variants);
   const stats = [
-    { label: "Total Variants", value: variants.length },
-    { label: "SNP", value: snpCount },
-    { label: "Insertion", value: insertionCount },
-    { label: "Deletion", value: deletionCount },
-    { label: "Complex", value: complexCount },
-    { label: "Unique Chromosomes", value: chromosomeCount }
+    { label: "Total Variants", value: summary.totalVariants },
+    ...VARIANT_TYPES.filter((type, index) => index < 4 || summary.typeCounts[type] > 0)
+      .map(type => ({ label: type, value: summary.typeCounts[type] })),
+    { label: "Unique Chromosomes", value: summary.uniqueChromosomes }
   ];
 
   return (

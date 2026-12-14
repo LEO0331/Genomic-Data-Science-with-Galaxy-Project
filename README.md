@@ -32,6 +32,8 @@ It is designed for:
 
 All heavy genomic computation (QC, alignment, calling, filtering, annotation) is performed outside this app.
 
+See [VCF supported format and counting policy](docs/vcf-supported-format.md) for validation, classification and strict/permissive parsing behavior.
+
 ## Core Workflow Context
 
 The source analysis pipeline includes:

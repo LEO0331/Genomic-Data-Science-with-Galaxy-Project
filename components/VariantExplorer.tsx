@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { VariantRecord, VariantType } from "@/lib/types";
-import { filterVariants, parseVcf, variantsToCsv } from "@/lib/vcf";
+import { filterVariants, parseVcf, variantsToCsv, VARIANT_TYPES } from "@/lib/vcf";
 import { VariantTable } from "@/components/VariantTable";
 import { VariantSummaryCards } from "@/components/VariantSummaryCards";
 import { VcfUploader } from "@/components/VcfUploader";
@@ -43,14 +43,17 @@ export function VariantExplorer() {
     setStatusMessage(message);
   }
 
-  function applyParsedResult(result: ReturnType<typeof parseVcf>, successMessage: string) {
-    if (result.error) {
-      setErrorState(result.error);
-      return false;
+  function applyParsedResult(result: ReturnType<typeof parseVcf>, source: string) {
+    const { rejectedRecords, issues, omittedIssues } = result.diagnostics;
+    const details = issues.map(issue => `Line ${issue.line}: ${issue.message}`).join(" ");
+    const warning = rejectedRecords ? ` Rejected ${rejectedRecords} record(s).` : "";
+    const extra = omittedIssues ? ` ${omittedIssues} additional issue(s) omitted.` : "";
+    if (!result.ok) {
+      setErrorState(`${result.error} ${details}${extra}`.trim());
+      return;
     }
     setVariants(result.variants);
-    setStatusMessage(successMessage);
-    return true;
+    setStatusMessage(`Loaded ${source} with ${result.variants.length} variants.${warning}${details ? " " + details : ""}${extra}`);
   }
 
   async function loadSampleVcf() {
@@ -62,8 +65,8 @@ export function VariantExplorer() {
         return;
       }
       const content = await response.text();
-      const result = parseVcf(content);
-      applyParsedResult(result, `Loaded sample VCF with ${result.variants.length} variants.`);
+      const result = parseVcf(content, "permissive");
+      applyParsedResult(result, "sample VCF");
     } catch {
       setStatusMessage("Failed to load sample VCF.");
     }
@@ -81,8 +84,8 @@ export function VariantExplorer() {
     }
 
     const text = await file.text();
-    const result = parseVcf(text);
-    applyParsedResult(result, `Loaded ${file.name} with ${result.variants.length} variants.`);
+    const result = parseVcf(text, "permissive");
+    applyParsedResult(result, file.name);
   }
 
   return (
@@ -138,7 +141,7 @@ export function VariantExplorer() {
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value as "ALL" | VariantType)}
           >
-            {["ALL", "SNP", "Insertion", "Deletion", "Complex"].map((variantType) => (
+            {["ALL", ...VARIANT_TYPES].map((variantType) => (
               <option key={variantType} value={variantType}>
                 {variantType}
               </option>

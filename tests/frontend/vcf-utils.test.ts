@@ -1,88 +1,81 @@
-import { detectVariantType, filterVariants, getVariantSummary, parseVcf, variantsToCsv } from "@/lib/vcf";
-import { VariantRecord } from "@/lib/types";
+import { filterVariants, getVariantSummary, parseVcf, variantsToCsv } from "@/lib/vcf";
 
-const demoVcf = `##fileformat=VCFv4.2
-#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO
-chr1\t100\trs1\tA\tG\t50\tPASS\tDP=10
-chr1\t101\t.\tA\tAT\t.\tq10\tDP=4
-chr2\t102\t.\tAT\tA\t.\tPASS\tDP=5
-chr3\t103\t.\tAT\tGC\t.\tPASS\tDP=8`;
+const header = "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO";
+const row = (ref: string, alt: string, pos = "100", chrom = "chr1", qual = ".") =>
+  [chrom, pos, ".", ref, alt, qual, "PASS", "DP=10"].join("\t");
+const parse = (...rows: string[]) => parseVcf([header, ...rows].join("\n"));
+function records(...rows: string[]) {
+  const result = parse(...rows);
+  if (!result.ok) throw new Error(result.error);
+  return result.variants;
+}
 
-describe("vcf utilities", () => {
-  it("detects variant type", () => {
-    expect(detectVariantType("A", "G")).toBe("SNP");
-    expect(detectVariantType("A", "AT")).toBe("Insertion");
-    expect(detectVariantType("AT", "A")).toBe("Deletion");
-    expect(detectVariantType("AT", "GC")).toBe("Complex");
+describe("VCF supported subset", () => {
+  it.each([
+    ["A", "G", "SNP"], ["A", "AT", "Insertion"], ["AT", "A", "Deletion"],
+    ["AT", "GC", "Complex"], ["A", ".", "Missing ALT"], ["A", "*", "Spanning deletion"],
+    ["A", "<DEL>", "Symbolic"], ["A", "G,AT", "Mixed"], ["A", "G,T", "SNP"],
+    ["A", "A", "No change"], ["AC", "GTA", "Complex"], ["TA", "GA", "SNP"],
+    ["AC", "ATC", "Insertion"], ["ATC", "AC", "Deletion"], ["a", "G", "SNP"],
+    ["N", "A", "Complex"], ["A", "N", "Complex"], ["A", "*,G", "Mixed"]
+  ])("classifies %s > %s as %s", (ref, alt, type) => {
+    expect(records(row(ref, alt))[0].type).toBe(type);
   });
 
-  it("parses VCF text and handles errors", () => {
-    const parsed = parseVcf(demoVcf);
-    expect(parsed.error).toBeUndefined();
-    expect(parsed.variants).toHaveLength(4);
-    expect(parsed.variants[1].id).toBe(".");
-    expect(parsed.variants[1].qual).toBe(".");
-    expect(parsed.variants[0].type).toBe("SNP");
-
-    expect(parseVcf("").error).toContain("empty");
-    expect(parseVcf("chr1\t1").error).toContain("#CHROM");
+  it.each(["0", "-1", "100abc", "1.2", "1e3", "9007199254740992", ""] )("rejects invalid position %s", pos => {
+    expect(parse(row("A", "G", pos))).toMatchObject({ ok: false, diagnostics: { rejectedRecords: 1, issues: [{ code: "POSITION", line: 2 }] } });
   });
 
-  it("skips malformed records safely", () => {
-    const malformed = `##fileformat=VCFv4.2
-#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO
-chr1\tNaN\t.\tA\tG\t.\tPASS\tDP=1
-chr1\t1\t.\tA`;
-
-    const parsed = parseVcf(malformed);
-    expect(parsed.error).toBeUndefined();
-    expect(parsed.variants).toHaveLength(0);
+  it.each(["", ".", "AX"])("rejects invalid REF %s", ref => {
+    expect(parse(row(ref, "G"))).toMatchObject({ ok: false, diagnostics: { issues: [{ code: "REF" }] } });
   });
-
-  it("normalizes empty optional VCF fields", () => {
-    const withEmptyFields = `##fileformat=VCFv4.2
-#comment line should be ignored
-#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO
-chrX\t55\t\t\t\t\t\t`;
-
-    const parsed = parseVcf(withEmptyFields);
-    expect(parsed.error).toBeUndefined();
-    expect(parsed.variants).toHaveLength(1);
-    expect(parsed.variants[0]).toMatchObject({
-      id: ".",
-      ref: ".",
-      alt: "",
-      qual: ".",
-      filter: ".",
-      info: "."
-    });
+  it.each(["", "G,", ".,G", "A[chr2:3[", "X"])("rejects invalid or unsupported ALT %s", alt => {
+    expect(parse(row("A", alt))).toMatchObject({ ok: false, diagnostics: { issues: [{ code: "ALT" }] } });
   });
-
-  it("filters, summarizes, and exports CSV", () => {
-    const variants = parseVcf(demoVcf).variants;
-
-    const filtered = filterVariants(variants, "chr1", "ALL", "ALL");
-    expect(filtered).toHaveLength(2);
-
-    const snpOnly = filterVariants(variants, "", "ALL", "SNP");
-    expect(snpOnly).toHaveLength(1);
-
-    const noneByChromosome = filterVariants(variants, "", "chr9", "ALL");
-    expect(noneByChromosome).toHaveLength(0);
-
-    const noneBySearch = filterVariants(variants, "notfound", "ALL", "ALL");
-    expect(noneBySearch).toHaveLength(0);
-
+  it.each(["", ".", "chr 1", "chr:1"])("rejects invalid chromosome %s", chrom => {
+    expect(parse(row("A", "G", "1", chrom))).toMatchObject({ ok: false, diagnostics: { issues: [{ code: "CHROM" }] } });
+  });
+  it.each(["", "-1", "NaN", "1e999", "a b"])("rejects invalid quality %s", qual => {
+    expect(parse(row("A", "G", "1", "chr1", qual))).toMatchObject({ ok: false, diagnostics: { issues: [{ code: "FIELD" }] } });
+  });
+  it("accepts numerical quality and missing optional values", () => {
+    expect(records(row("A", "G", "1", "chr1", "2.5e1"))[0].qual).toBe("2.5e1");
+    expect(records("chr1\t1\t.\tA\tG\t.\t.\t.")[0]).toMatchObject({ id: ".", qual: ".", filter: ".", info: "." });
+  });
+  it("rejects too few and too many columns", () => {
+    expect(parse("chr1\t1").ok).toBe(false);
+    expect(parse(row("A", "G") + "\textra").ok).toBe(false);
+  });
+  it.each(["", "not-a-vcf", "##fileformat=VCFv4.2", "#CHROM\tPOS", "#comment\n" + header,
+    header + "\n" + header, header + "\n##late", row("A","G") + "\n" + header,
+    header + "\tFORMAT", header + "\tWRONG\tsample", header + "\tFORMAT\ts\ts", header + "\tFORMAT\t"])
+    ("rejects invalid document/header %s", input => expect(parseVcf(input).ok).toBe(false));
+  it("accepts header-only, metadata, CRLF, BOM and genotype columns", () => {
+    expect(parseVcf(header)).toMatchObject({ ok: true, variants: [] });
+    expect(parseVcf("\uFEFF##fileformat=VCFv4.2\r\n" + header + "\tFORMAT\tsample\r\n" + row("A","G") + "\tGT\t0/1\r\n")).toMatchObject({ ok: true, diagnostics: { acceptedRecords: 1 } });
+  });
+  it("strict mode rejects mixed valid/invalid inputs; permissive mode reports losses", () => {
+    const input = [header, row("A", "G"), row("A", "G", "NaN")].join("\n");
+    expect(parseVcf(input)).toMatchObject({ ok: false, diagnostics: { inputRecords: 2, acceptedRecords: 1, rejectedRecords: 1 } });
+    expect(parseVcf(input, "permissive")).toMatchObject({ ok: true, variants: [{ type: "SNP" }], diagnostics: { inputRecords: 2, acceptedRecords: 1, rejectedRecords: 1 } });
+    expect(parseVcf(header + "\ninvalid", "permissive").ok).toBe(false);
+    expect(parseVcf("invalid", "permissive").ok).toBe(false);
+  });
+  it("bounds diagnostics without losing total counts", () => {
+    const result = parse(...Array.from({ length: 105 }, () => "invalid"));
+    expect(result.diagnostics).toMatchObject({ inputRecords: 105, rejectedRecords: 105, omittedIssues: 5 });
+    expect(result.diagnostics.issues).toHaveLength(100);
+  });
+  it("filters, reconciles record counts and escapes CSV", () => {
+    const variants = records(row("A","G"), row("A","AT"), row("AT","A","2","chr2"), row("AT","GC"), row("A","G,AT"));
+    expect(filterVariants(variants, " CHR1 ", "ALL", "ALL")).toHaveLength(4);
+    expect(filterVariants(variants, "", "ALL", "Mixed")).toHaveLength(1);
+    expect(filterVariants(variants, "", "chr9", "ALL")).toHaveLength(0);
+    expect(filterVariants(variants, "notfound", "ALL", "ALL")).toHaveLength(0);
     const summary = getVariantSummary(variants);
-    expect(summary.totalVariants).toBe(4);
-    expect(summary.snpCount).toBe(1);
-    expect(summary.insertionCount).toBe(1);
-    expect(summary.deletionCount).toBe(1);
-    expect(summary.complexCount).toBe(1);
-    expect(summary.uniqueChromosomes).toBe(3);
-
-    const csv = variantsToCsv(variants as VariantRecord[]);
-    expect(csv).toContain("chrom,pos,id,ref,alt,qual,filter,info,type");
-    expect(csv).toContain("\"chr1\"");
+    expect(summary).toMatchObject({ totalVariants: 5, snpCount: 1, insertionCount: 1, deletionCount: 1, complexCount: 1, otherCount: 1, uniqueChromosomes: 2 });
+    expect(Object.values(summary.typeCounts).reduce((a,b) => a+b, 0)).toBe(summary.totalVariants);
+    const csv = variantsToCsv(records("chr1\t1\t.\tA\tG,AT\t.\tPASS\tNOTE=a\"b"));
+    expect(csv).toBe('chrom,pos,id,ref,alt,qual,filter,info,type\n"chr1","1",".","A","G,AT",".","PASS","NOTE=a""b","Mixed"');
   });
 });
