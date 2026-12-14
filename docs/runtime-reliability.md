@@ -8,4 +8,6 @@
 - Diagnostics contain counts, line numbers and generic reasons, never raw rejected row text. No genomic telemetry, logging or external processing is added. Browser status includes the locally selected filename only. The explicit summary API still accepts intentionally submitted data; do not submit sensitive genomic records.
 - Tests cover stream bounds/cancellation, malformed bytes, stale operation leases, worker lifecycle, formula cells, real browser pagination/CSV and a delayed sample superseded by a local upload. The synthetic benchmark logs aggregate timings/counts only; no hardware-independent latency SLA is asserted.
 
+Playwright builds and starts the production app on 127.0.0.1:3000, rather than reusing a development server. This avoids development-only diagnostic traffic in the privacy regression test. The test monitors browser-context requests, including worker requests, and rejects unexpected write methods, API calls, request bodies and external HTTP destinations. Stop any existing server on port 3000 before running the suite.
+
 Run npm run test:runtime, npm run benchmark:vcf, npm run check:static, npm run coverage, npm run build and npm run test:e2e. The worker bundle is a generated asset, not a research artifact. See the scientific verification documentation for existing gates.

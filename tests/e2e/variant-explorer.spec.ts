@@ -75,22 +75,37 @@ test.describe("Variant explorer", () => {
     const release = new Promise<void>(resolve => { unblock = resolve; });
     let requested: () => void = () => undefined;
     const started = new Promise<void>(resolve => { requested = resolve; });
+    let markFinished: () => void = () => undefined;
+    const finished = new Promise<void>(resolve => { markFinished = resolve; });
     const outgoing: string[] = [];
-    page.on("request", request => {
-      if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) outgoing.push(request.method());
-    });
     await page.route("**/filtered-variants.vcf", async route => {
       requested();
-      await release;
-      await route.fulfill({ status: 200, body: "invalid old sample" }).catch(() => undefined);
+      try {
+        await release;
+        await route.fulfill({ status: 200, body: "invalid old sample" }).catch(() => undefined);
+      } finally {
+        markFinished();
+      }
     });
     try {
       await page.goto("/variants");
+      const origin = new URL(page.url()).origin;
+      // Include worker-originated HTTP requests, not only page requests.
+      // Never log payloads, query strings or local genomic content.
+      page.context().on("request", request => {
+        const url = new URL(request.url());
+        if (!["http:", "https:"].includes(url.protocol)) return;
+        const unexpected = !["GET", "HEAD", "OPTIONS"].includes(request.method()) ||
+          url.origin !== origin || url.pathname.startsWith("/api/") || Boolean(request.postData());
+        if (unexpected) outgoing.push(`${request.method()} ${url.origin === origin ? url.pathname : "[external origin]"}`);
+      });
       await page.getByRole("button", { name: "Load Sample VCF" }).click();
       await started;
       await page.locator('input[type="file"]').setInputFiles("tests/fixtures/vcf/synthetic.vcf");
       await expect(page.getByText("Loaded synthetic.vcf with 10 variants.")).toBeVisible();
       unblock();
+      await finished;
+      await expect(page.getByText("Loaded synthetic.vcf with 10 variants.")).toBeVisible();
       await expect(page.locator("tbody tr")).toHaveCount(10);
       expect(outgoing).toEqual([]);
     } finally {
