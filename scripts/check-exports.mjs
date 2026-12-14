@@ -33,12 +33,12 @@ export function findUnusedExports(program, root) {
   for (const source of sources) {
     const file = projectPath(source.fileName);
     if (!/^(components|data|lib)\//.test(file)) continue;
-    const module = checker.getSymbolAtLocation(source);
-    if (!module) {
+    const moduleSymbol = checker.getSymbolAtLocation(source);
+    if (!moduleSymbol) {
       unused.push(`${file}: no module exports; review unused source file`);
       continue;
     }
-    for (const symbol of checker.getExportsOfModule(module)) {
+    for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
       const usedBy = references.get(canonical(symbol)) ?? new Set();
       const used = [...usedBy].some((consumer) => consumer !== file &&
         (file !== "lib/vcf/index.ts" || !consumer.startsWith("lib/vcf/")));
