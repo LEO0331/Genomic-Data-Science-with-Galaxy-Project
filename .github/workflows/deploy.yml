@@ -54,12 +54,12 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}" "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}" "${VERCEL_PROJECT_ID:?Missing VERCEL_PROJECT_ID}"
-          npx --yes vercel@68.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@69.1.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build Vercel output
         if: steps.current.outputs.deploy == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@68.6.0 build --prod --token="$VERCEL_TOKEN"
+        run: npx --yes vercel@69.1.0 build --prod --token="$VERCEL_TOKEN"
       - name: Submit verified production deployment
         if: steps.current.outputs.deploy == 'true'
         id: vercel_deployment
@@ -72,7 +72,7 @@ jobs:
             echo "Skipping superseded master revision."
             exit 0
           fi
-          deployment_url="$(npx --yes vercel@68.6.0 deploy --prebuilt --prod --no-wait --token="$VERCEL_TOKEN")"
+          deployment_url="$(npx --yes vercel@69.1.0 deploy --prebuilt --prod --no-wait --token="$VERCEL_TOKEN")"
           if [[ ! "$deployment_url" =~ ^https://[a-zA-Z0-9-]+\.vercel\.app/?$ ]]; then
             echo "::error::Vercel did not return an expected deployment URL."
             exit 1

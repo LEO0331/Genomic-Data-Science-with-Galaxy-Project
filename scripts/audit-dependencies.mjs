@@ -69,6 +69,9 @@ function main() {
     for (const [index, directory] of manifests.entries()) {
       const current = audit(resolve(directory));
       const count = advisoryKeys(current).size;
+      for (const [name, item] of Object.entries(current.vulnerabilities)) {
+        console.log(JSON.stringify({ manifest: directory, package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+      }
       const high = Object.values(current.vulnerabilities).filter(item => ["high", "critical"].includes(item.severity)).length;
       let introduced = [];
       if (!strict) {

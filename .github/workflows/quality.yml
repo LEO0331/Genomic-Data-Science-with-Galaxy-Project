@@ -47,14 +47,13 @@ jobs:
     if: ${{ always() }}
     needs: [static, coverage, browser, lighthouse, science, dependency-security]
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
       - name: Require every lane to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: |
-          node --input-type=module <<'JS'
-          import { appendFileSync } from "node:fs";
-          const results = Object.entries(JSON.parse(process.env.RESULTS));
-          const lines = ["## Quality gate", "", "| Lane | Result |", "| --- | --- |", ...results.map(([name, job]) => `| ${name} | ${job.result} |`)];
-          appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-          if (results.length !== 6 || results.some(([, job]) => job.result !== "success")) process.exit(1);
-          JS
+        run: node scripts/quality-gate.mjs
