@@ -1,11 +1,11 @@
 import { readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 export function sourceFiles(root = ".") {
   const files = [];
   const walk = (directory) => {
     for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
-      const path = join(directory, entry.name);
+      const path = posix.join(directory, entry.name);
       if (entry.isDirectory()) walk(path);
       else if (entry.isFile() && /\.(?:ts|tsx|mjs|css)$/.test(path)) files.push(path);
     }

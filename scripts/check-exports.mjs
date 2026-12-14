@@ -1,18 +1,19 @@
 import ts from "typescript";
-import { relative, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Focused dead-export detection for this app's non-framework modules.
 // Next.js route/page exports are framework entry points and intentionally excluded.
 export function findUnusedExports(program, root) {
   const checker = program.getTypeChecker();
+  const projectPath = (file) => relative(root, file).split(sep).join("/");
   const canonical = (symbol) => symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   const sources = program.getSourceFiles().filter((source) =>
-    !source.isDeclarationFile && /^(app|components|data|lib|tests)\//.test(relative(root, source.fileName))
+    !source.isDeclarationFile && /^(app|components|data|lib|tests)\//.test(projectPath(source.fileName))
   );
   const references = new Map();
   for (const source of sources) {
-    const file = relative(root, source.fileName);
+    const file = projectPath(source.fileName);
     function visit(node) {
       // Imports/re-exports alone are not evidence that the exported symbol is used.
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
@@ -30,7 +31,7 @@ export function findUnusedExports(program, root) {
   }
   const unused = [];
   for (const source of sources) {
-    const file = relative(root, source.fileName);
+    const file = projectPath(source.fileName);
     if (!/^(components|data|lib)\//.test(file)) continue;
     const module = checker.getSymbolAtLocation(source);
     if (!module) {
