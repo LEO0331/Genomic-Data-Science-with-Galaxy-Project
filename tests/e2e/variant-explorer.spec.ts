@@ -55,4 +55,46 @@ test.describe("Variant explorer", () => {
     const expected = await readFile("tests/fixtures/vcf/mixed.expected.csv", "utf8");
     expect(actual + "\n").toBe(expected);
   });
+
+  test("paginates the sample, keeping summary and CSV scoped to all matches", async ({ page }) => {
+    await page.goto("/variants");
+    await page.getByRole("button", { name: "Load Sample VCF" }).click();
+    await expect(page.getByText("Loaded sample VCF with 2162 variants.")).toBeVisible();
+    await expect(page.locator("tbody tr")).toHaveCount(100);
+    await expect(page.getByText("Showing 1–100 of 2162 records")).toBeVisible();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Showing 101–200 of 2162 records")).toBeVisible();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export CSV" }).click();
+    const csv = await readFile(await (await downloadPromise).path(), "utf8");
+    expect(csv.split("\n")).toHaveLength(2163);
+  });
+
+  test("local selection supersedes a delayed sample request without uploading genomic data", async ({ page }) => {
+    let unblock: () => void = () => undefined;
+    const release = new Promise<void>(resolve => { unblock = resolve; });
+    let requested: () => void = () => undefined;
+    const started = new Promise<void>(resolve => { requested = resolve; });
+    const outgoing: string[] = [];
+    page.on("request", request => {
+      if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) outgoing.push(request.method());
+    });
+    await page.route("**/filtered-variants.vcf", async route => {
+      requested();
+      await release;
+      await route.fulfill({ status: 200, body: "invalid old sample" }).catch(() => undefined);
+    });
+    try {
+      await page.goto("/variants");
+      await page.getByRole("button", { name: "Load Sample VCF" }).click();
+      await started;
+      await page.locator('input[type="file"]').setInputFiles("tests/fixtures/vcf/synthetic.vcf");
+      await expect(page.getByText("Loaded synthetic.vcf with 10 variants.")).toBeVisible();
+      unblock();
+      await expect(page.locator("tbody tr")).toHaveCount(10);
+      expect(outgoing).toEqual([]);
+    } finally {
+      unblock();
+    }
+  });
 });

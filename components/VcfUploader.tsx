@@ -19,6 +19,7 @@ export function VcfUploader({ onFileSelected }: VcfUploaderProps) {
           const file = event.target.files?.[0];
           if (file) {
             onFileSelected(file);
+            event.target.value = "";
           }
         }}
       />

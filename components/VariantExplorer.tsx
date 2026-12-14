@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { filterVariants, parseVcf, variantsToCsv, VARIANT_TYPES, type VariantRecord, type VariantType, type ParseResult } from "@/lib/vcf";
+import { useEffect, useMemo, useState } from "react";
+import { filterVariants, variantsToCsv, VARIANT_TYPES, type VariantRecord, type VariantType } from "@/lib/vcf";
 import { VariantTable } from "@/components/VariantTable";
 import { VariantSummaryCards } from "@/components/VariantSummaryCards";
 import { VcfUploader } from "@/components/VcfUploader";
+import { LatestLoad, parsedState, parseInWorker, type LoadState } from "@/lib/runtime/vcf-loader";
+import { MAX_VCF_SIZE_BYTES, readBoundedText } from "@/lib/runtime/vcf-input";
 
 const SAMPLE_VCF_PATH = "/filtered-variants.vcf";
-const MAX_VCF_SIZE_BYTES = 10 * 1024 * 1024;
+const PAGE_SIZE = 100;
+const EMPTY_VARIANTS: VariantRecord[] = [];
 
 function downloadCsv(variants: VariantRecord[]) {
   const csv = variantsToCsv(variants);
@@ -23,8 +26,13 @@ function downloadCsv(variants: VariantRecord[]) {
 }
 
 export function VariantExplorer() {
-  const [variants, setVariants] = useState<VariantRecord[]>([]);
-  const [statusMessage, setStatusMessage] = useState<string>("No VCF loaded yet.");
+  const [state, setState] = useState<LoadState>({ phase: "idle" });
+  const [loads] = useState(() => new LatestLoad());
+  const [page, setPage] = useState(0);
+  const variants = state.phase === "ready" ? state.variants : EMPTY_VARIANTS;
+  const statusMessage = state.phase === "idle" ? "No VCF loaded yet." :
+    state.phase === "loading" ? `Loading ${state.source}...` : state.message;
+  useEffect(() => () => loads.cancel(), [loads]);
   const [search, setSearch] = useState("");
   const [chromosomeFilter, setChromosomeFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState<"ALL" | VariantType>("ALL");
@@ -37,57 +45,67 @@ export function VariantExplorer() {
     return filterVariants(variants, search, chromosomeFilter, typeFilter);
   }, [variants, search, chromosomeFilter, typeFilter]);
 
-  function setErrorState(message: string) {
-    setVariants([]);
-    setStatusMessage(message);
+  const pageCount = Math.max(1, Math.ceil(filteredVariants.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleVariants = filteredVariants.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+
+  function begin(source: string) {
+    const signal = loads.begin();
+    setState({ phase: "loading", source });
+    setSearch("");
+    setChromosomeFilter("ALL");
+    setTypeFilter("ALL");
+    setPage(0);
+    return signal;
   }
 
-  function applyParsedResult(result: ParseResult, source: string) {
-    const { rejectedRecords, issues, omittedIssues } = result.diagnostics;
-    const details = issues.map(issue => `Line ${issue.line}: ${issue.message}`).join(" ");
-    const warning = rejectedRecords ? ` Rejected ${rejectedRecords} record(s).` : "";
-    const extra = omittedIssues ? ` ${omittedIssues} additional issue(s) omitted.` : "";
-    if (!result.ok) {
-      setErrorState(`${result.error} ${details}${extra}`.trim());
-      return;
-    }
-    setVariants(result.variants);
-    setStatusMessage(`Loaded ${source} with ${result.variants.length} variants.${warning}${details ? " " + details : ""}${extra}`);
+  function publish(signal: AbortSignal, next: LoadState) {
+    if (loads.isCurrent(signal)) setState(next);
+  }
+
+  async function parse(input: Blob | string, source: string, signal: AbortSignal) {
+    if (!loads.isCurrent(signal)) return;
+    const reply = await parseInWorker(input, signal);
+    publish(signal, reply.kind === "parsed" ? parsedState(reply.result, source) : { phase: "error", message: reply.message });
   }
 
   async function loadSampleVcf() {
+    const signal = begin("sample VCF");
+    // A separate timeout aborts the network request without revoking the
+    // operation's lease, so a current timeout can still display an error.
+    const timeout = AbortSignal.timeout(30_000);
     try {
-      setStatusMessage("Loading sample VCF from /public...");
-      const response = await fetch(SAMPLE_VCF_PATH);
+      const requestSignal = AbortSignal.any([signal, timeout]);
+      const response = await fetch(SAMPLE_VCF_PATH, { signal: requestSignal });
       if (!response.ok) {
-        setStatusMessage("Sample VCF was not found in /public.");
+        publish(signal, { phase: "error", message: "Sample VCF was not found in /public." });
         return;
       }
-      const content = await response.text();
-      const result = parseVcf(content, "permissive");
-      applyParsedResult(result, "sample VCF");
+      const body = await readBoundedText(response.body, requestSignal);
+      if (!body.ok) {
+        publish(signal, { phase: "error", message: "Failed to read sample VCF within the size and time limits." });
+        return;
+      }
+      await parse(body.text, "sample VCF", signal);
     } catch {
-      setStatusMessage("Failed to load sample VCF.");
+      publish(signal, { phase: "error", message: "Failed to load sample VCF." });
     }
   }
 
   async function handleFile(file: File) {
+    const signal = begin(file.name);
     if (!file.name.toLowerCase().endsWith(".vcf")) {
-      setErrorState("Invalid file type. Please upload a .vcf file.");
+      publish(signal, { phase: "error", message: "Invalid file type. Please upload a .vcf file." });
       return;
     }
-
     if (file.size > MAX_VCF_SIZE_BYTES) {
-      setErrorState("File is too large. Please upload a VCF file under 10 MB.");
+      publish(signal, { phase: "error", message: "File is too large. Please upload a VCF file under 10 MB." });
       return;
     }
-
     try {
-      const text = await file.text();
-      const result = parseVcf(text, "permissive");
-      applyParsedResult(result, file.name);
+      await parse(file, file.name, signal);
     } catch {
-      setErrorState("Failed to read local VCF file.");
+      publish(signal, { phase: "error", message: "Failed to read or parse local VCF file." });
     }
   }
 
@@ -105,7 +123,8 @@ export function VariantExplorer() {
           <button type="button" onClick={() => { void loadSampleVcf(); }} className="btn-primary w-fit">
             Load Sample VCF
           </button>
-          <p className="mono-data text-xs text-[var(--text-muted)]">{statusMessage}</p>
+          <p role="status" aria-live="polite" className="mono-data text-xs text-[var(--text-muted)]">{statusMessage}</p>
+          {state.phase === "loading" && <button type="button" className="btn-secondary w-fit" onClick={() => { loads.cancel(); setState({ phase: "idle" }); }}>Cancel load</button>}
         </div>
       </div>
 
@@ -118,7 +137,7 @@ export function VariantExplorer() {
             className="mono-data mt-1 w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
             placeholder="chr, pos, id, ref, alt, filter, info"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => { setSearch(event.target.value); setPage(0); }}
           />
         </label>
 
@@ -127,7 +146,7 @@ export function VariantExplorer() {
           <select
             className="mono-data mt-1 w-full rounded-md border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)]"
             value={chromosomeFilter}
-            onChange={(event) => setChromosomeFilter(event.target.value)}
+            onChange={(event) => { setChromosomeFilter(event.target.value); setPage(0); }}
           >
             {chromosomeOptions.map((chromosome) => (
               <option key={chromosome} value={chromosome}>
@@ -144,6 +163,7 @@ export function VariantExplorer() {
             value={typeFilter}
             onChange={(event) => {
               const value = event.target.value;
+              setPage(0);
               if (value === "ALL") setTypeFilter("ALL");
               else {
                 const type = VARIANT_TYPES.find((candidate) => candidate === value);
@@ -169,7 +189,15 @@ export function VariantExplorer() {
         </button>
       </div>
 
-      <VariantTable variants={filteredVariants} />
+      {filteredVariants.length > 0 && (
+        <nav aria-label="Variant pagination" className="flex flex-wrap items-center gap-3 text-sm">
+          <span>Showing {currentPage * PAGE_SIZE + 1}–{Math.min((currentPage + 1) * PAGE_SIZE, filteredVariants.length)} of {filteredVariants.length} records</span>
+          <button type="button" className="btn-secondary disabled:opacity-40" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button>
+          <span>Page {currentPage + 1} of {pageCount}</span>
+          <button type="button" className="btn-secondary disabled:opacity-40" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</button>
+        </nav>
+      )}
+      <VariantTable variants={visibleVariants} />
     </div>
   );
 }
