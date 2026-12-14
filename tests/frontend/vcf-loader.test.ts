@@ -64,4 +64,36 @@ describe("latest-load lease and worker lifecycle", () => {
     await assertion;
     expect(FakeWorker.instances[0]?.terminate).toHaveBeenCalledOnce();
   });
+
+  it.each(["onerror", "onmessageerror"] as const)("terminates after %s", event => {
+    const pending = parseInWorker("first", new AbortController().signal);
+    const assertion = expect(pending).rejects.toThrow("failed");
+    const worker = FakeWorker.instances[0];
+    if (!worker) throw new Error("Missing worker");
+    worker[event]?.();
+    expect(worker.terminate).toHaveBeenCalledOnce();
+    return assertion;
+  });
+
+  it("terminates if sending the input throws", async () => {
+    class BrokenWorker extends FakeWorker {
+      override postMessage = vi.fn(() => { throw new Error("private input"); });
+    }
+    vi.stubGlobal("Worker", BrokenWorker);
+    await expect(parseInWorker("first", new AbortController().signal)).rejects.toThrow("Unable to start VCF parsing.");
+    expect(FakeWorker.instances[0]?.terminate).toHaveBeenCalledOnce();
+  });
+
+  it("ignores a late callback after cancellation", async () => {
+    const controller = new AbortController();
+    const pending = parseInWorker("first", controller.signal);
+    const assertion = expect(pending).rejects.toThrow("Load cancelled.");
+    const worker = FakeWorker.instances[0];
+    if (!worker) throw new Error("Missing worker");
+    const late = worker.onmessage;
+    controller.abort();
+    late?.({ data: { kind: "error", message: "late" } });
+    await assertion;
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
 });

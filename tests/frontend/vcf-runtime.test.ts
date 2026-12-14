@@ -28,4 +28,12 @@ describe("runtime VCF safety", () => {
     expect(state.message).not.toContain(raw);
     expect(parsedState(parseVcf(raw), "sample")).toMatchObject({ phase: "error" });
   });
+
+  it("includes truncated diagnostic counts and preserves a clean success message", () => {
+    const valid = record("valid", ".");
+    const clean = parseVcf(header + "\n" + valid);
+    expect(parsedState(clean, "sample")).toMatchObject({ phase: "ready", message: "Loaded sample with 1 variants." });
+    const partial = parseVcf([header, valid, ...Array.from({ length: 102 }, () => "invalid")].join("\n"), "permissive");
+    expect(parsedState(partial, "sample")).toMatchObject({ phase: "ready", message: expect.stringContaining("2 additional issue(s) omitted.") });
+  });
 });

@@ -9,6 +9,7 @@ export async function readBoundedText(
   limit = MAX_VCF_SIZE_BYTES
 ): Promise<TextResult> {
   if (!body) return { ok: true, text: "" };
+  if (body.locked) return { ok: false, reason: "invalid" };
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const parts: string[] = [];

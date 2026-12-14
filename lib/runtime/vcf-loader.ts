@@ -47,21 +47,26 @@ export function parseInWorker(input: Blob | string, signal: AbortSignal): Promis
       return;
     }
     const worker = new Worker("/generated/vcf-worker.js");
+    let settled = false;
     const finish = () => {
+      if (settled) return false;
+      settled = true;
       clearTimeout(timer);
       signal.removeEventListener("abort", abort);
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
       worker.terminate();
+      return true;
     };
     const fail = (message: string) => {
-      finish();
-      reject(new Error(message));
+      if (finish()) reject(new Error(message));
     };
     const abort = () => fail("Load cancelled.");
     const timer = setTimeout(() => fail("VCF parsing timed out."), 30_000);
     signal.addEventListener("abort", abort, { once: true });
     worker.onmessage = (event: MessageEvent<WorkerReply>) => {
-      finish();
-      resolve(event.data);
+      if (finish()) resolve(event.data);
     };
     worker.onerror = () => fail("VCF worker failed.");
     worker.onmessageerror = () => fail("VCF worker response failed.");

@@ -73,9 +73,8 @@ export function VariantExplorer() {
     const signal = begin("sample VCF");
     // A separate timeout aborts the network request without revoking the
     // operation's lease, so a current timeout can still display an error.
-    const timeout = AbortSignal.timeout(30_000);
     try {
-      const requestSignal = AbortSignal.any([signal, timeout]);
+      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)]);
       const response = await fetch(SAMPLE_VCF_PATH, { signal: requestSignal });
       if (!response.ok) {
         publish(signal, { phase: "error", message: "Sample VCF was not found in /public." });

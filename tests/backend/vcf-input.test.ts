@@ -39,4 +39,14 @@ describe("bounded UTF-8 decoding", () => {
     expect(await result).toEqual({ ok: false, reason: "aborted" });
     expect(await readBoundedText(new ReadableStream(), abort.signal)).toEqual({ ok: false, reason: "aborted" });
   });
+
+  it("rejects a stream already locked by another reader", async () => {
+    const stream = chunks(Uint8Array.of(65));
+    const reader = stream.getReader();
+    try {
+      expect(await readBoundedText(stream)).toEqual({ ok: false, reason: "invalid" });
+    } finally {
+      reader.releaseLock();
+    }
+  });
 });
