@@ -1,0 +1,29 @@
+name: Extended Verification
+
+on:
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scientific-regression:
+    uses: ./.github/workflows/scientific-verification.yml
+  security-and-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:runtime
+      - run: npm run benchmark:vcf
+      - name: Fail on outstanding high or critical npm advisories
+        run: node scripts/audit-dependencies.mjs --strict

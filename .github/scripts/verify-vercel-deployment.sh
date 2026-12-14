@@ -11,7 +11,7 @@ max_attempts="${VERCEL_VERIFY_ATTEMPTS:-20}"
 interval_seconds="${VERCEL_VERIFY_INTERVAL_SECONDS:-15}"
 
 for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-  if ! details="$(timeout 60s npx vercel@latest inspect "$deployment_url" --no-color --scope="$scope" --token="$VERCEL_TOKEN" 2>&1)"; then
+  if ! details="$(timeout 60s npx --yes vercel@68.6.0 inspect "$deployment_url" --no-color --scope="$scope" --token="$VERCEL_TOKEN" 2>&1)"; then
     printf '%s\n' "$details"
     echo "::error::Unable to inspect the submitted Vercel deployment: $deployment_url"
     exit 1
@@ -34,7 +34,6 @@ for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     ERROR|CANCELED|CANCELLED)
       printf '%s\n' "$details"
       echo "::error::Vercel deployment finished with status $state: $deployment_url"
-      npx vercel@latest inspect "$deployment_url" --logs --scope="$scope" --token="$VERCEL_TOKEN" || true
       exit 1
       ;;
     BUILDING|QUEUED|INITIALIZING|PENDING|DEPLOYING)

@@ -1,0 +1,25 @@
+# CI governance and agent feedback
+
+## Required quality gate
+
+Quality Gate runs for pull requests and master pushes, and can be dispatched manually. It calls the existing static analysis, coverage (85%), production-mode Playwright, Lighthouse and scientific workflows, plus a dependency regression lane. The final `required-quality` job runs even when upstream jobs fail or are skipped and requires all six lane results to be success. The summary identifies the failed lane. Individual workflows remain manually runnable. No path filters bypass the gate.
+
+CI uses Ubuntu 24.04 and Node 24.22.3 (verified in PR D's mutation lane), npm ci, full commit pins for existing GitHub Actions and a fixed Vercel CLI release 68.6.0 previously observed in deployment logs. Python uses the 3.12 line and pinned pysam. This is not a fully hermetic build: registry downloads, Python patch versions, hosted runner images and Vercel CLI transitive resolution can change. No production secrets are passed to PR jobs; checkout credentials are not persisted. Lighthouse reports are GitHub artifacts rather than temporary public uploads. Coverage, browser and mutation artifacts are retained for seven days. Use only public or synthetic fixtures in CI.
+
+## Dependency debt and scheduled checks
+
+Audit both npm lockfiles against the PR base (or previous master revision) using the same advisory service. Block new advisory/path/severity entries; show existing debt without treating unchanged advisories as repaired. Audit service errors fail closed. The weekly Extended Verification workflow reruns scientific checks, runtime regression/benchmark and a strict high/critical audit. Existing high severity findings can make this scheduled run red; investigate rather than suppress. Dependabot covers root npm, isolated Stryker tooling, Python and GitHub Actions. Review generated updates and lockfiles. Do not use npm audit fix --force or invent integrity hashes. Current npm audit debt (PR D logs: root 11 findings including one high, isolated tooling two low) has not been remediated by this PR. Python package advisories are not audited by the npm gate. The live advisory database can change between requests; a comparison failure needs investigation.
+
+## Repository owner setup — after this PR is merged
+
+The GitHub integration cannot write branch protection (read endpoint returned 403, no ruleset mutation action). In Settings > Rules > Rulesets, create an active branch ruleset targeting master: require a pull request, require status checks with the exact check name `required-quality` from GitHub Actions after its first successful run, require branches to be up to date, block force pushes and deletions, and restrict bypass actors to an explicit emergency policy. For a solo-maintained repo, do not require an unavailable second reviewer; use independent human review when available. Verify with a test PR. A workflow file alone cannot enforce branch protection. Until configured, direct pushes/merges are possible.
+
+## Production release
+
+Only a successful Quality Gate for a master push or master manual dispatch in this repository can trigger Deploy to Vercel. Checkout uses the verified SHA, stale revisions are checked before work and immediately before submission, and deployment is serialized. A newer push can still arrive after the last check; this is not an atomic release lock. The CLI is version-pinned, remote READY is mandatory, and smoke checks cover health, all four pages, worker JavaScript and a one-row synthetic summary with no-store. No real genomic payload is sent. Optional VERCEL_AUTOMATION_BYPASS_SECRET permits the exact Vercel deployment origin only; redirects are refused. Store it as a GitHub secret if Vercel deployment protection requires it. Do not print or send credentials to other hosts.
+
+Vercel's separate Git integration can independently deploy pushes. The owner must disable automatic production deployment or configure Vercel's production release policy to use this verified path; MCP cannot change Vercel settings. A previous deployment was blocked because the commit author lacked team access. Connect the appropriate GitHub identity/email to the Vercel project/team and rerun Quality Gate on master. Do not impersonate an authorized commit author or weaken readiness checks. Rollback: use Vercel's known-good deployment promotion controls or revert through a reviewed PR; verify smoke checks. No automated traffic splitting or canary is introduced.
+
+## Agent feedback loop
+
+Read AGENTS.md, scientific/runtime invariants and this document. Run the same checks locally, create a narrow PR using the checklist, inspect failed job logs, reproduce failures, add regression tests, then rerun the gate. The audit comparison and deployment smoke scripts include deterministic policy regression tests in test:static. These are executable guardrails, not a model evaluation harness. Agents must not change expected values, skip gates or rewrite history solely to turn checks green. Clinical interpretation, novel scientific semantics, dependency exceptions, artifact provenance and production authorization require human judgment.
