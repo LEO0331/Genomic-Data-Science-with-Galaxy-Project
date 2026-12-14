@@ -10,10 +10,10 @@ The application presents historical Galaxy outputs; it does not validate the ori
 | Permissive parsing reports rejected rows and bounded diagnostics | Parser and UI |
 | Every ALT contributes to classification; each accepted row contributes once to summary | Classification and reconciliation tests |
 | Sum of all record-type counts = total accepted records | Shared summary and regression tests |
-| Filtering never creates records | Shared pure domain logic; expanded property tests are planned for PR C |
+| Filtering never creates records | Shared pure domain logic and seeded property checks |
 | CSV represents the selected records and preserves original REF and ALT | Serialization regression tests; spreadsheet-safe export is planned separately |
 | Local VCF upload remains in-browser | Architecture and human review; network assertions are planned |
-| Published research files correspond to canonical source artifacts | Human review; automated artifact manifest and differential verification are planned for PR C |
+| Published research files correspond to canonical source artifacts | Pinned artifact manifest, byte equality and workflow DAG checks; provenance still requires human review |
 
 Do not interpret SNP as a population-frequency assertion, infer structural subtype from symbolic alleles, or count a missing ALT as a biological variant event. Unsupported syntax must be rejected explicitly.
 

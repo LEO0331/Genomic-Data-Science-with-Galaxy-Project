@@ -1,0 +1,62 @@
+{
+  "algorithm": "git-blob-sha1",
+  "baselineCommit": "ccaeecdbfd4901bfd3b81ac33d998a5401e86c30",
+  "artifacts": [
+    {
+      "path": "Galaxy-Workflow.ga",
+      "bytes": 51468,
+      "hash": "5dff36cae56aaaa0b14cc0b81683c60d56caf5be",
+      "role": "canonical published workflow"
+    },
+    {
+      "path": "public/galaxy-workflow.ga",
+      "bytes": 51468,
+      "hash": "5dff36cae56aaaa0b14cc0b81683c60d56caf5be",
+      "sameAs": "Galaxy-Workflow.ga"
+    },
+    {
+      "path": "project data/Galaxy-Workflow-CHEN_LI_CHENG_Peer-graded_Assignment_Galaxy_Course_Project.ga",
+      "bytes": 36116,
+      "hash": "5fe50df67c48b08a4159788eadcbd19e2abb6dca",
+      "role": "distinct historical workflow export"
+    },
+    {
+      "path": "project data/Galaxy project.pdf",
+      "bytes": 46123,
+      "hash": "e9287d3cc694a4f2f913df42721981a661751b0c",
+      "role": "original report"
+    },
+    {
+      "path": "public/galaxy-project.pdf",
+      "bytes": 46123,
+      "hash": "e9287d3cc694a4f2f913df42721981a661751b0c",
+      "sameAs": "project data/Galaxy project.pdf"
+    },
+    {
+      "path": "project data/VCF file of filtered variants_CHEN LI CHENG.vcf",
+      "bytes": 1090625,
+      "hash": "4510f14a8201f11da32f413e0dfcfd8199463918",
+      "role": "original filtered results"
+    },
+    {
+      "path": "public/filtered-variants.vcf",
+      "bytes": 1090625,
+      "hash": "4510f14a8201f11da32f413e0dfcfd8199463918",
+      "sameAs": "project data/VCF file of filtered variants_CHEN LI CHENG.vcf"
+    }
+  ],
+  "workflows": [
+    {
+      "path": "Galaxy-Workflow.ga",
+      "steps": 32,
+      "inputs": 6,
+      "tools": 26
+    },
+    {
+      "path": "project data/Galaxy-Workflow-CHEN_LI_CHENG_Peer-graded_Assignment_Galaxy_Course_Project.ga",
+      "steps": 32,
+      "inputs": 6,
+      "tools": 26
+    }
+  ]
+}

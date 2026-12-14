@@ -1,0 +1,38 @@
+{
+  "mutate": [
+    "lib/vcf/validation.ts:8-10",
+    "lib/vcf/classification.ts:23-26",
+    "lib/vcf/classification.ts:32-32",
+    "lib/vcf/summary.ts:10-10"
+  ],
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node node_modules/vitest/vitest.mjs run --config vitest.frontend.config.ts --maxWorkers=1 tests/frontend/vcf-utils.test.ts tests/frontend/vcf-golden.test.ts"
+  },
+  "coverageAnalysis": "off",
+  "concurrency": 2,
+  "reporters": [
+    "clear-text",
+    "progress",
+    "json"
+  ],
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 80
+  },
+  "ignorePatterns": [
+    "tooling/**",
+    "coverage/**",
+    "reports/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".next/**",
+    ".github/**",
+    "project data/**",
+    "public/**"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  }
+}

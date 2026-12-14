@@ -19,7 +19,7 @@ Run `npm ci` and `npm run check:static` before proposing a PR. Also run `npm run
 - Read [the supported format](docs/vcf-supported-format.md) and [scientific invariants](docs/scientific-invariants.md) before changing parsing or classification.
 - Never silently discard malformed rows, hide diagnostics or classify only the first ALT allele.
 - Preserve record-level counting and documented classification semantics unless a deliberate, reviewed contract change updates UI, API, tests and docs together.
-- Add a regression test for every parser bug. Do not derive independent golden expectations from the implementation under test.
+- Add a regression test for every parser bug. Run `npm run test:science` and `npm run check:artifacts` for scientific changes; see [scientific verification](docs/scientific-verification.md) for independent reference and mutation checks. Do not derive independent golden expectations from the implementation under test.
 - Keep local uploads local. Do not log raw genomic content, coordinates, sample identifiers or INFO/genotypes, or submit them to external services without explicit authorization.
 - Do not edit or delete original Galaxy, VCF and PDF artifacts to satisfy application tooling. Provenance and redistribution rights require human review.
 - Treat biological conclusions and supported-format changes as human review decisions; automated checks do not certify scientific or clinical correctness.

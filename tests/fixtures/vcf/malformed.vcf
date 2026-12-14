@@ -1,0 +1,5 @@
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chrSynthetic1	1	valid	A	G	.	PASS	.
+chrSynthetic1	1x	badpos	A	G	.	PASS	.
+chrSynthetic1	3	badref	.	G	.	PASS	.
+chrSynthetic1	4	badalt	A	G,	.	PASS	.

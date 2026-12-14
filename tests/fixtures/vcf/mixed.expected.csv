@@ -1,0 +1,2 @@
+chrom,pos,id,ref,alt,qual,filter,info,type
+"chrSynthetic1","105","mixed","A","G,AT","50","PASS",".","Mixed"
