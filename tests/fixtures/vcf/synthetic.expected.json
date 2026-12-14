@@ -1,0 +1,34 @@
+{
+  "types": [
+    "SNP",
+    "Insertion",
+    "Deletion",
+    "Complex",
+    "Mixed",
+    "Symbolic",
+    "Spanning deletion",
+    "Missing ALT",
+    "No change",
+    "SNP"
+  ],
+  "summary": {
+    "totalVariants": 10,
+    "snpCount": 2,
+    "insertionCount": 1,
+    "deletionCount": 1,
+    "complexCount": 1,
+    "uniqueChromosomes": 2,
+    "otherCount": 5,
+    "typeCounts": {
+      "SNP": 2,
+      "Insertion": 1,
+      "Deletion": 1,
+      "Complex": 1,
+      "Mixed": 1,
+      "Symbolic": 1,
+      "Spanning deletion": 1,
+      "Missing ALT": 1,
+      "No change": 1
+    }
+  }
+}

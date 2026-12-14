@@ -1,0 +1,16 @@
+##fileformat=VCFv4.2
+##contig=<ID=chrSynthetic1,length=1000>
+##contig=<ID=chrSynthetic2,length=1000>
+##ALT=<ID=DEL,Description="Deletion">
+##INFO=<ID=END,Number=1,Type=Integer,Description="End position">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chrSynthetic1	101	snv	A	G	50	PASS	.
+chrSynthetic1	102	ins	A	AT	50	PASS	.
+chrSynthetic1	103	del	AT	A	50	PASS	.
+chrSynthetic1	104	complex	AC	GT	50	PASS	.
+chrSynthetic1	105	mixed	A	G,AT	50	PASS	.
+chrSynthetic2	201	symbolic	A	<DEL>	50	PASS	END=205
+chrSynthetic2	202	spanning	A	*	.	PASS	.
+chrSynthetic2	203	missing	A	.	.	PASS	.
+chrSynthetic2	204	unchanged	A	A	.	PASS	.
+chrSynthetic2	205	multi_snv	C	A,T	50	PASS	.
