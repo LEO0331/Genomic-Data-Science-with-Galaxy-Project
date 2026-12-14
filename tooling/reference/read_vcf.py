@@ -1,13 +1,21 @@
 """Independent HTSlib-backed extraction for synthetic test fixtures only."""
 import json
+import re
 import sys
+from pathlib import Path
 
 import pysam
 
 
 def main():
-    if pysam.__version__ != "0.23.3":
-        raise RuntimeError("Unexpected pysam version")
+    # Keep the installed reference implementation tied to the exact lock pin.
+    requirements = Path(__file__).with_name("requirements.txt").read_text(encoding="utf-8")
+    match = re.fullmatch(r"pysam==([0-9]+\.[0-9]+\.[0-9]+)\s*", requirements)
+    if match is None:
+        raise RuntimeError("Expected one exact pysam version pin")
+    expected = match.group(1)
+    if pysam.__version__ != expected:
+        raise RuntimeError(f"Unexpected pysam version: expected {expected}, got {pysam.__version__}")
     with pysam.VariantFile(sys.argv[1]) as source:
         records = [
             {

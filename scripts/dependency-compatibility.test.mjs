@@ -21,3 +21,12 @@ test("Vitest and its coverage provider use the same exact version", () => {
   assert.equal(manifest.devDependencies.vitest, runner);
   assert.equal(manifest.devDependencies["@vitest/coverage-v8"], runner);
 });
+
+test("all installed Vitest family packages match the runner", () => {
+  const runner = lock.packages["node_modules/vitest"].version;
+  for (const [path, entry] of Object.entries(lock.packages)) {
+    if (/(?:^|\/)node_modules\/@vitest\//.test(path)) {
+      assert.equal(entry.version, runner, path);
+    }
+  }
+});

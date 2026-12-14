@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseVcf } from "@/lib/vcf";
 
-describe("pysam 0.23.3 differential parsing", () => {
+describe("pinned pysam differential parsing", () => {
   it("matches HTSlib-backed record identity, coordinates and original alleles", () => {
     const fixture = "tests/fixtures/vcf/synthetic.vcf";
     const reference = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [
