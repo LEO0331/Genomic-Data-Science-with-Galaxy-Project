@@ -1,5 +1,5 @@
 // @vitest-environment node
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { filterVariants, getVariantSummary, parseVcf, VARIANT_TYPES, variantsToCsv } from "@/lib/vcf";
 
 const header = "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO";
