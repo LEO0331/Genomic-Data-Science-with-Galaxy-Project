@@ -1,5 +1,5 @@
 // @vitest-environment node
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { filterVariants, getVariantSummary, parseVcf, VARIANT_TYPES, variantsToCsv } from "@/lib/vcf";
 
 const header = "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO";
@@ -23,8 +23,8 @@ function parseRecords(records: Row[]) {
 }
 
 describe("seeded VCF properties", () => {
-  it("reconciles accepted rows, counts, partitions, filtered subsequences and original alleles", () => {
-    fc.assert(fc.property(fc.array(row, { maxLength: 40 }), records => {
+  it("reconciles accepted rows, counts, partitions, filtered subsequences and original alleles", async () => {
+    await fc.assert(fc.property(fc.array(row, { maxLength: 40 }), records => {
       const variants = parseRecords(records);
       const summary = getVariantSummary(variants);
       expect(variants.map(({ chrom, pos, ref, alt }) => ({ chrom, pos, ref, alt }))).toEqual(records);
@@ -44,8 +44,8 @@ describe("seeded VCF properties", () => {
     }), options);
   });
 
-  it("classification is invariant under ALT permutation and case", () => {
-    fc.assert(fc.property(sequence, fc.array(sequence, { minLength: 2, maxLength: 5 }), (ref, alts) => {
+  it("classification is invariant under ALT permutation and case", async () => {
+    await fc.assert(fc.property(sequence, fc.array(sequence, { minLength: 2, maxLength: 5 }), (ref, alts) => {
       const base = { chrom: "chr1", pos: 1, ref, alt: alts.join(",") };
       const original = parseRecords([base])[0];
       const reversed = parseRecords([{ ...base, alt: [...alts].reverse().join(",") }])[0];
@@ -56,8 +56,8 @@ describe("seeded VCF properties", () => {
     }), options);
   });
 
-  it("strict rejects any malformed row and permissive accounts for every record", () => {
-    fc.assert(fc.property(fc.array(row, { minLength: 1, maxLength: 30 }), fc.integer({ min: 1, max: 15 }), (records, invalidCount) => {
+  it("strict rejects any malformed row and permissive accounts for every record", async () => {
+    await fc.assert(fc.property(fc.array(row, { minLength: 1, maxLength: 30 }), fc.integer({ min: 1, max: 15 }), (records, invalidCount) => {
       const invalid = Array.from({ length: invalidCount }, () => "chr1\t-1\t.\tA\tG\t.\tPASS\t.");
       const content = [document(records), ...invalid].join("\n");
       const strict = parseVcf(content);
@@ -73,8 +73,8 @@ describe("seeded VCF properties", () => {
     }), options);
   });
 
-  it("arbitrary malformed text cannot produce unvalidated coordinates or inconsistent counts", () => {
-    fc.assert(fc.property(fc.string({ maxLength: 200 }), input => {
+  it("arbitrary malformed text cannot produce unvalidated coordinates or inconsistent counts", async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 200 }), input => {
       const result = parseVcf(header + "\n" + input, "permissive");
       const { inputRecords, acceptedRecords, rejectedRecords } = result.diagnostics;
       expect(inputRecords).toBe(acceptedRecords + rejectedRecords);
